@@ -1,6 +1,6 @@
 
 from config import llm
-
+from core.retry import retry
 from .models import ResearchDecision
 from .prompt import (
     RESEARCH_SUPERVISOR_PROMPT,
@@ -12,7 +12,7 @@ from .state import ResearchState
 
 
 supervisor_llm = llm.with_structured_output(ResearchDecision)
-
+@retry
 def supervisor_agent(state: ResearchState):
 
     prompt = RESEARCH_SUPERVISOR_PROMPT.format(
@@ -31,7 +31,7 @@ def supervisor_agent(state: ResearchState):
         updates["final_output"] = state["current_draft"]
 
     return updates
-
+@retry
 def web_agent(state: ResearchState):
 
     prompt = WEB_AGENT_PROMPT.format(
@@ -47,7 +47,7 @@ def web_agent(state: ResearchState):
     }
 
 
-
+@retry
 def documentation_agent(state: ResearchState):
 
     prompt = DOCUMENTATION_AGENT_PROMPT.format(

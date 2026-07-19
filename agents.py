@@ -7,7 +7,9 @@ from registry import (
     get_department_descriptions,
 )
 from state import CEOState
-
+from core.retry import retry
+from core.exceptions import DepartmentExecutionError
+from core.logger import logger
 
 supervisor_llm = llm.with_structured_output(CEODecision)
 
@@ -15,7 +17,7 @@ supervisor_llm = llm.with_structured_output(CEODecision)
 # ---------------------------------------------------------
 # CEO Supervisor
 # ---------------------------------------------------------
-
+@retry
 def ceo_supervisor(state: CEOState):
 
     prompt = CEO_SUPERVISOR_PROMPT.format(
@@ -52,26 +54,40 @@ def execute_department(
     department_name: str,
 ):
 
-    graph = get_department(department_name)
+    try:
+        graph = get_department(department_name)
 
-    result = graph.invoke(
-        {
-            "query": state["user_query"],
-            "messages": [],
-            "current_draft": "",
-            "next_agent": "",
-            "iterations": 0,
-            "final_output": "",
+        result = graph.invoke(
+            {
+                "query": state["user_query"],
+                "messages": [],
+                "current_draft": "",
+                "next_agent": "",
+                "iterations": 0,
+                "final_output": "",
+            }
+        )
+
+        outputs = dict(state["department_outputs"])
+        outputs[department_name] = result["final_output"]
+
+        return {
+            "department_outputs": outputs
         }
-    )
 
-    outputs = dict(state["department_outputs"])
+    except DepartmentExecutionError:
+        # Already wrapped — just re-raise
+        raise
 
-    outputs[department_name] = result["final_output"]
-
-    return {
-        "department_outputs": outputs
-    }
+    except Exception as e:
+        logger.error(
+            "Department '%s' failed: %s",
+            department_name,
+            e,
+        )
+        raise DepartmentExecutionError(
+            f"Department '{department_name}' failed."
+        ) from e
 
 
 # ---------------------------------------------------------

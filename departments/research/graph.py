@@ -8,7 +8,7 @@ from .agents import (
     web_agent,
     documentation_agent,
 )
-
+from core.checkpoint import checkpointer
 
 def route(state: ResearchState):
 
@@ -36,4 +36,4 @@ builder.add_conditional_edges(
 builder.add_edge("web", "supervisor")
 builder.add_edge("documentation", "supervisor")
 
-research_graph = builder.compile()
+research_graph = builder.compile(checkpointer=checkpointer)

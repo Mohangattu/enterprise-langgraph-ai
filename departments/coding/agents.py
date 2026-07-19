@@ -1,5 +1,5 @@
 from config import llm
-
+from core.retry import retry
 from .models import CodingDecision
 from .prompts import (
     CODING_SUPERVISOR_PROMPT,
@@ -12,7 +12,7 @@ from .state import CodingState
 
 supervisor_llm = llm.with_structured_output(CodingDecision)
 
-
+@retry
 def supervisor_agent(state: CodingState):
 
     prompt = CODING_SUPERVISOR_PROMPT.format(
@@ -34,7 +34,7 @@ def supervisor_agent(state: CodingState):
 
     return updates
 
-
+@retry
 def python_agent(state: CodingState):
 
     prompt = PYTHON_AGENT_PROMPT.format(
@@ -49,7 +49,7 @@ def python_agent(state: CodingState):
         "messages": [response],
     }
 
-
+@retry
 def java_agent(state: CodingState):
 
     prompt = JAVA_AGENT_PROMPT.format(
